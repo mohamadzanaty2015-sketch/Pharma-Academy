@@ -1,9 +1,9 @@
 [app]
-title = Pharma Academy
-package.name = pharmaacademy
+title = دليلي
+package.name = daleely
 package.domain = org.zanaty
 source.dir = .
-source.include_exts = py,csv,ttf
+source.include_exts = py,csv,ttf,png
 version = 0.1.0
 requirements = python3,kivy==2.3.0,arabic-reshaper==3.0.0,python-bidi==0.4.2,six
 orientation = portrait

@@ -5,14 +5,14 @@ from kivy.app import App
 from kivy.animation import Animation
 from kivy.core.text import Label as CoreLabel, LabelBase
 from kivy.core.window import Window
-from kivy.graphics import Color, Ellipse, Line, RoundedRectangle
+from kivy.graphics import Color, RoundedRectangle
 from kivy.metrics import dp, sp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
+from kivy.uix.image import Image
 from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
-from kivy.uix.widget import Widget
 from kivy.utils import get_color_from_hex as hx
 import game
 
@@ -64,32 +64,23 @@ class Card(Button):
             Color(*self.bg)
             RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(18)])
 
-class Robot(Widget):
-    """دكتور بين: روبوت مرسوم بالكود، يتغير وجهه حسب الموقف."""
-    mood = "happy"
-    def __init__(self, **kw):
-        super().__init__(size_hint_y=None, height=dp(120), **kw)
-        self.bind(pos=self.draw, size=self.draw)
-    def draw(self, *_):
-        self.canvas.clear()
-        u = self.height / 12
-        x, y = self.center_x, self.y
-        with self.canvas:
-            Color(*GOLD); Line(points=[x, y+9*u, x, y+11*u], width=dp(2))
-            Ellipse(pos=(x-.6*u, y+10.6*u), size=(1.2*u, 1.2*u))
-            Color(*TEAL); RoundedRectangle(pos=(x-5*u, y+2*u), size=(10*u, 7*u), radius=[2*u])
-            Color(1, 1, 1, 1); RoundedRectangle(pos=(x-4*u, y+3*u), size=(8*u, 5*u), radius=[u])
-            Color(*(RED if self.mood == "sad" else BG))
-            for dx in (-2.4*u, 1.2*u):
-                Ellipse(pos=(x+dx, y+5.6*u), size=(1.2*u, 1.2*u))
-            bend = -u if self.mood == "sad" else u
-            Line(bezier=[x-2*u, y+4.4*u, x, y+4.4*u-bend, x+2*u, y+4.4*u], width=dp(2))
+def model(name, height):
+    """صورة مجسم 3D."""
+    return Image(source=f"assets/{name}.png", size_hint_y=None, height=dp(height))
+
+class Robot(Image):
+    """دكتور بين: مجسم 3D يطفو ويتفاعل."""
+    def __init__(self, mood="happy", **kw):
+        super().__init__(source=f"assets/{mood}.png", size_hint_y=None, height=dp(130), **kw)
+        up = Animation(height=dp(138), d=1.2, t="in_out_sine")
+        self.float = up + Animation(height=dp(130), d=1.2, t="in_out_sine")
+        self.float.repeat = True
+        self.float.start(self)
     def react(self, mood):
-        self.mood = mood; self.draw()
-        (Animation(height=dp(135), d=.12) + Animation(height=dp(120), d=.2)).start(self)
+        self.source = f"assets/{mood}.png"
 
 class PharmaAcademy(App):
-    title = "Pharma Academy"
+    title = "دليلي"
 
     def build(self):
         Window.clearcolor = BG
@@ -111,7 +102,7 @@ class PharmaAcademy(App):
     def page(self, message, mood="happy"):
         self.at_home = False
         self.root_box.clear_widgets()
-        self.robot = Robot(); self.robot.mood = mood
+        self.robot = Robot(mood)
         self.root_box.add_widget(self.robot)
         self.bubble = BoxLayout(size_hint_y=None)
         self.bubble.bind(minimum_height=self.bubble.setter("height"))
@@ -130,9 +121,10 @@ class PharmaAcademy(App):
     def home(self, *_):
         body = self.page("أهلاً بك يا بطل! اختر مرحلتك وابدأ الرحلة.")
         self.at_home = True
-        body.add_widget(label(f"Pharma Academy\nنقاطك: {self.data['xp']}", 20))
+        body.add_widget(label(f"دليلي\nنقاطك: {self.data['xp']}", 20))
         for i, (name, _) in enumerate(game.STAGES):
             is_open = i <= self.data["unlocked"]
+            body.add_widget(model(f"stage{i}", 110))
             body.add_widget(Card(f"المرحلة {i+1}: {name}" + ("" if is_open else " (مغلقة)"),
                                  (lambda _b, i=i: self.start(i)) if is_open else None,
                                  TEAL if is_open else GREY))
@@ -146,6 +138,7 @@ class PharmaAcademy(App):
     def ask(self):
         q, right, w1, w2, why = self.queue[self.n]
         body = self.page(f"سؤال {self.n+1} من {len(self.queue)}. المحاولات: {self.hearts}")
+        body.add_widget(model(f"stage{self.stage}", 90))
         body.add_widget(label(q, 20))
         options = [right, w1, w2]; random.shuffle(options)
         self.cards, self.answered = [], False
@@ -180,6 +173,7 @@ class PharmaAcademy(App):
             game.write_save(self.save_path, self.data)
         body = self.page("مبروك! اجتزت المرحلة." if won else "انتهت المحاولات. أنا واثق أنك ستنجح.",
                          "happy" if won else "sad")
+        body.add_widget(model(f"stage{self.stage}", 150))
         body.add_widget(label(f"إجاباتك الصحيحة: {self.score}", 20))
         if not won:
             body.add_widget(Card("أعد المرحلة", lambda _b: self.start(self.stage), TEAL))
@@ -200,7 +194,7 @@ class PharmaAcademy(App):
             if not found:
                 results.add_widget(label("لا توجد نتائج"))
         box.bind(on_text_validate=find)
-        for w in (box, Card("بحث", find, TEAL), results, Card("رجوع", self.home)):
+        for w in (model("stage1", 100), box, Card("بحث", find, TEAL), results, Card("رجوع", self.home)):
             body.add_widget(w)
 
 if __name__ == "__main__":

@@ -15,4 +15,4 @@ jobs:
           pip install buildozer cython==0.29.37 setuptools
       - run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
-        with: {name: pharma-academy-apk, path: bin/*.apk}
+        with: {name: daleely-apk, path: bin/*.apk}
